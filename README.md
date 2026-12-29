@@ -30,9 +30,10 @@ Risk sınırları: toplam %20 kayıpta kalıcı durma. Gün içi veride günlük
 pip install -e '.[dev]'
 pytest
 
-trx fetch SPY                       # günlük veri; THYAO.IS, EURUSD=X, USDTRY=X de olur
+trx fetch SPY                       # hisse: Yahoo (THYAO.IS de olur)
+trx fetch EUR/USD                   # döviz: Avrupa Merkez Bankası kurları
 trx test data/SPY.csv --long-only
-trx test data/EURUSD_X.csv --cost-bps 1 --long-carry 0.01
+trx test data/EURUSD.csv --cost-bps 1 --long-carry 0.01
 
 trx paper-start data/SPY.csv --state state/spy.json --long-only
 trx fetch SPY && trx paper data/SPY.csv --state state/spy.json    # her gün
@@ -55,12 +56,24 @@ Kendi verin de olur: `date,open,high,low,close` sütunlu CSV (günlük veya gün
 
 Hiçbiri geçmedi. EUR/USD testi yalnızca 7 aylıktır; tek başına bir şey kanıtlamaz.
 
+Güncel veriyle (2026 sonuna kadar), kuralları önceden commit edilmiş deneyler:
+
+| Deney | Yıllık | Sharpe | Karar |
+|---|---|---|---|
+| [1: 18 varlıkta trend takibi, long/short](research/001-tsmom.md) | nakit + %2,3 | 0,29 | KALDI |
+| [1: aynısı, sadece long](research/001-tsmom.md) | nakit + %1,4 | 0,22 | KALDI |
+| [2: geçmişin en iyi 5 hissesini seçmek](research/002-secim.md) | %1,5 (al-tut %13,9) | 0,38 | KALDI |
+
+Yeni bir fikir denerken: önce `research/` altına kuralları yaz ve commit et, sonra çalıştır.
+
 ## Bilinen sınırlar
 
 - Endeks verisi temettüsüzdür ve endeksler doğrudan alınamaz; al-tut sonucu gerçekte daha yüksektir.
 - Sharpe hesabında risksiz faiz sıfır alınır, boştaki nakde faiz işletilmez.
 - Kayma sabittir; haber anında veya az işlem gören hisselerde gerçek maliyet daha yüksek olur.
 - Vergi hesaba katılmaz.
+- ECB kurları günde tek fiyattır ve faiz farkını içermez. USD/TRY gibi paritelerde taşıma maliyeti çok yüksektir; `--long-carry` ve `--short-carry` ile gerçek swap oranını gir, yoksa sonuç yanıltır.
+- Yahoo'nun döviz geçmişinde sahte sıçramalar bulunduğu için `trx fetch EURUSD=X` reddedilir.
 - `trx fetch` Yahoo'nun resmi olmayan arayüzünü kullanır; haber verilmeden değişebilir.
 
 ## Kaynaklar

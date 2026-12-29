@@ -17,3 +17,21 @@ Bu dosya sonuç görülmeden **önce** commit edildi (ön kayıt).
 **Ek bilgi.** 32 enstrümanda iki dönemin Sharpe'ları arasındaki sıra korelasyonu: sıfıra yakınsa geçmişte çalışanı seçmek işe yaramıyor demektir.
 
 **Bilinen yanlılık.** Hisseler bugün hâlâ var olan şirketlerdir; bu, al-tut ve sistem sonuçlarını birlikte yukarı çeker. ECB kurları faiz farkını içermez. Türk hisseleri ve TRY pariteleri, TL faizi hesaba katılmadan yanıltıcı olacağı için dışarıda.
+
+---
+
+## Sonuç (2026-12-29): KALDI
+
+Seçilenler: AAPL, AMZN, BA, KO, DIS.
+
+| 2019-2026 | Yıllık | Sharpe | Azami kayıp |
+|---|---|---|---|
+| Seçilmiş sepet | %1,5 | 0,38 | -%10,0 |
+| Aynı hisseleri al-tut | %13,9 | 0,68 | -%41,3 |
+
+- Beş hissenin 2018'e kadarki Sharpe'ı 0,52-1,13 idi; 2019 sonrası ortalaması 0,20'ye düştü.
+- İki dönem arasındaki sıra korelasyonu 0,19: geçmişte çalışmış olmak, çalışmaya devam edeceğini neredeyse hiç göstermiyor.
+- EUR/SEK 1. dönemin en iyi paritesiydi (Sharpe 0,51; p=0,03), 2. dönemde -0,77 oldu.
+- Sepetin alfası -%0,5 (p=0,68): zamanlamanın al-tut'a katkısı görülmedi.
+
+Rapordaki sepet satırında işlem ve masraf 0 yazar, çünkü masraflar enstrüman getirilerinden önceden düşülmüştür.

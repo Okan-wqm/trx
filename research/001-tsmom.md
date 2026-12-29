@@ -23,3 +23,16 @@ Bu dosya sonuç görülmeden **önce** commit edildi (ön kayıt). Kurallar sonr
 **Güç.** 14 yıllık veriyle ve 8-9. deneme eşiğinde ancak gerçek Sharpe yaklaşık 0,9 ise %80 olasılıkla yakalanır. Bu yüzden KALDI sonucu "etki yok" değil, "kanıt yetersiz" demektir.
 
 **Bilinen yanlılık.** Bugün hâlâ var olan ETF'ler seçildi (hafif hayatta kalma yanlılığı).
+
+---
+
+## Sonuç (2026-12-29): KALDI
+
+Rakamlar nakit faizinin üzerindeki getiridir.
+
+| | Yıllık | Sharpe | Azami kayıp | Alfa (yıllık) | p |
+|---|---|---|---|---|---|
+| Long/short | %2,3 | 0,29 | -%25,9 | +%2,6 | 0,13 |
+| Sadece long | %1,4 | 0,22 | -%17,3 | +%1,6 | 0,11 |
+
+Yön beklenen gibi (alfa pozitif) ama kanıt yetersiz. Long/short'ta %20 kayıp sınırı Ocak 2023'te dolardı.
