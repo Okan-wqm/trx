@@ -6,8 +6,9 @@ import pytest
 
 from trx import journal, paper
 from trx.cli import main
-from trx.data import parse_yahoo, validate
+from trx.data import fetch_yahoo, parse_ecb, parse_yahoo, validate
 from trx.engine import Costs, Risk, run
+from trx.portfolio import simulate, trend_weights
 from trx.research import alpha_test, detectable_sharpe, p_value, walk_forward
 from trx.strategies import CANDIDATES, Candidate, Sizing, target_weights
 
@@ -190,6 +191,53 @@ def test_parse_yahoo_adjusts_and_drops_today():
     df = parse_yahoo(payload, now=pd.Timestamp("2024-01-04 15:00", tz="UTC"))
     assert df["close"].tolist() == [50.0, 50.0]
     assert df.index[-1] == pd.Timestamp("2024-01-03")
+
+
+def test_ecb_cross_rate_and_yahoo_fx_refused():
+    table = pd.DataFrame({"USD": ["1.10", "1.20"], "TRY": ["33.0", "N/A"]},
+                         index=pd.to_datetime(["2024-01-02", "2024-01-03"]))
+    df = parse_ecb(table, "usd/try")
+    assert df["close"].tolist() == pytest.approx([30.0])
+    assert parse_ecb(table, "EUR/USD")["open"].tolist() == [1.10, 1.20]
+    with pytest.raises(ValueError):
+        parse_ecb(table, "EUR/XXX")
+    with pytest.raises(ValueError):
+        fetch_yahoo("EURUSD=X")
+
+
+def panel(n=700):
+    parts = {s: bars(n, seed=i) for i, s in enumerate("abc")}
+    open_ = pd.DataFrame({s: b["open"] for s, b in parts.items()})
+    return open_, pd.DataFrame({s: b["close"] for s, b in parts.items()})
+
+
+def test_portfolio_no_lookahead():
+    open_, close = panel()
+    cash = pd.Series(np.linspace(1, 1.1, len(close)), index=close.index)
+    full = trend_weights(close, cash, 1.0, True)
+    part = trend_weights(close.iloc[:500], cash.iloc[:500], 1.0, True)
+    assert len(part) > 5
+    pd.testing.assert_frame_equal(full.loc[part.index], part)
+    assert (full.abs().sum(axis=1) <= 1 + 1e-12).all()
+    a = simulate(open_, close, full, cash, "2016-06-01").equity
+    b = simulate(open_.iloc[:500], close.iloc[:500], part, cash.iloc[:500], "2016-06-01").equity
+    pd.testing.assert_series_equal(a.loc[b.index], b, check_freq=False)
+
+
+def test_portfolio_accounting():
+    index = pd.to_datetime(["2024-01-30", "2024-01-31", "2024-02-01", "2024-02-02"])
+    open_ = pd.DataFrame({"a": [100.0, 100, 110, 121], "b": [50.0, 50, 50, 50]}, index=index)
+    close = pd.DataFrame({"a": [100.0, 100, 121, 121], "b": [50.0, 50, 45, 45]}, index=index)
+    weights = pd.DataFrame({"a": [0.5], "b": [-0.5]}, index=index[[1]])
+    flat = pd.Series(1.0, index=index)
+    result = simulate(open_, close, weights, flat, "2024-01-31", trade_bps=0, borrow=0)
+    assert result.equity.tolist() == pytest.approx([1.0, 1.1, 1.1])  # +5% long, +5% short
+    fee = simulate(open_, close, weights, flat, "2024-01-31", trade_bps=10, borrow=0)
+    assert fee.equity.iloc[-1] == pytest.approx(1.099)
+    # Holding only cash must give exactly zero excess return.
+    growing = pd.Series([1, 1.01, 1.02, 1.03], index=index)
+    idle = simulate(open_, close, weights * 0, growing, "2024-01-31")
+    assert idle.equity.tolist() == pytest.approx([1, 1, 1])
 
 
 def test_cli_end_to_end(tmp_path, capsys):

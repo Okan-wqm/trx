@@ -24,7 +24,8 @@ def report(name: str, wf: WalkForward, trials: int = 1) -> str:
     alpha, alpha_p = alpha_test(wf.result.returns, wf.benchmark.returns)
     years = (index[-1] - index[0]).days / 365.25
     level = SIGNIFICANCE / trials
-    rows.append(f"Eğitim Sharpe {wf.in_sample:.2f} | alfa {alpha:+.1%}/yıl (p={alpha_p:.3f}) | "
+    trained = "" if wf.in_sample is None else f"Eğitim Sharpe {wf.in_sample:.2f} | "
+    rows.append(f"{trained}alfa {alpha:+.1%}/yıl (p={alpha_p:.3f}) | "
                 f"kazanç p={summary(wf.result)['p']:.3f}")
     rows.append(f"Deneme no: {trials} -> anlamlılık eşiği {level:.4f} | bu veriyle fark edilebilecek "
                 f"en küçük Sharpe: {detectable_sharpe(years, level):.2f}")
@@ -52,8 +53,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="trx", description="Strateji testi ve sanal işlem")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("fetch", help="Yahoo'dan günlük veri indir")
-    p.add_argument("symbol", help="SPY, THYAO.IS, EURUSD=X ...")
+    p = sub.add_parser("fetch", help="günlük veri indir (hisse: Yahoo, döviz: ECB)")
+    p.add_argument("symbol", help="SPY, THYAO.IS, EUR/USD ...")
     p.add_argument("--out", type=Path)
     p.add_argument("--years", type=int, default=15)
 
@@ -81,8 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.cmd == "fetch":
-        out = args.out or Path("data") / f"{args.symbol.replace('=', '_')}.csv"
-        df = data.fetch_yahoo(args.symbol, args.years)
+        out = args.out or Path("data") / f"{args.symbol.replace('/', '')}.csv"
+        df = data.fetch(args.symbol, args.years)
         out.parent.mkdir(parents=True, exist_ok=True)
         df.to_csv(out)
         print(f"{len(df)} bar -> {out} (son: {df.index[-1].date()})")

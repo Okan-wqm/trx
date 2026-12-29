@@ -103,7 +103,7 @@ class WalkForward:
     benchmark: Result
     halted_on: str  # when the drawdown limit would have stopped a real account
     picks: list
-    in_sample: float
+    in_sample: float | None  # None when nothing was fitted
 
     def verdict(self, trials: int = 1) -> tuple[bool, list[str]]:
         """Pass or fail. `trials` is how many experiments were tried so far;
