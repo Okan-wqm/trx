@@ -25,7 +25,6 @@ def main() -> None:
     grid = french.fetch("25_Portfolios_BEME_OP_5x5", value_weighted)
     factors = french.fetch("F-F_Research_Data_Factors")
     losers = french.fetch("10_Portfolios_Prior_60_13", "Value Weight")
-    print("sütunlar:", list(grid.columns), "\n", list(losers.columns), "\n")
     market, rf = factors["Mkt-RF"], factors["RF"]
 
     # Columns run through profitability within each value quintile.
@@ -35,7 +34,7 @@ def main() -> None:
 
     good = cells(range(3, 5), range(3, 5))
     series = {"Ucuz + sağlam": good, "Ucuz + kârsız": cells(range(3, 5), range(0, 2)),
-              "Sadece çok düşmüş": (losers.iloc[:, 3] - rf - COST / 12).dropna(), "Piyasa": market}
+              "Sadece çok düşmüş": (losers["Lo PRIOR"] - rf - COST / 12).dropna(), "Piyasa": market}
     for label, window in (("2014 sonrası (asıl test)", slice(START, None)), ("1963-2013 (bilgi)", slice("1963-07", "2013-12"))):
         print(f"== {label}\n{'':34}{'Yıllık':>8}{'Sharpe':>8}{'Düşüş':>9}{'Alfa':>8}")
         for name, r in series.items():

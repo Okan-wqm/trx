@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trx import french, journal, paper
+from trx import french, journal, paper, screen
 from trx.cli import main
 from trx.data import fetch_yahoo, parse_ecb, parse_yahoo, validate
 from trx.engine import Costs, Risk, run
@@ -267,3 +267,21 @@ def test_french_parser_picks_the_right_table():
     assert df["HI"].tolist() == pytest.approx([-0.02, 0.04])
     assert df.index[1] == pd.Timestamp("2023-12-31")
     assert french.parse(text, "Equal")["LO"].tolist() == pytest.approx([0.09])
+
+
+def company(**changes):
+    row = dict(revenue=2e9, revenue_prev=1.8e9, revenue_3y=1.5e9, revenue_q=6e8, revenue_q_prev=5e8,
+               cost=1e9, cost_prev=1e9, gross=np.nan, gross_prev=np.nan, income=2e8, income_prev=1e8,
+               operating=3e8, operating_q=8e7, cash_flow=4e8, cash_flow_prev=3e8, capex=5e7, stock_pay=5e7,
+               shares=1e8, shares_prev=1.1e8, shares_q=1e8, assets=2e9, assets_prev=2e9,
+               current_assets=9e8, current_assets_prev=8e8, current_debts=4e8, current_debts_prev=4e8,
+               debt=np.nan, debt_prev=1e8)
+    return row | changes
+
+
+def test_screen_health_rules():
+    table = pd.DataFrame([company(), company(income=-1e8, cash_flow=-1e8), company(revenue_q=4e8),
+                          company(stock_pay=4e8), company(shares=np.nan, current_assets=np.nan)])
+    assert screen.fscore(table).tolist() == [9, 5, 9, 9, 7]
+    assert screen.healthy(table).index.tolist() == [0, 4]
+    assert screen.healthy(table)["free_cash"].iloc[0] == pytest.approx(3e8)

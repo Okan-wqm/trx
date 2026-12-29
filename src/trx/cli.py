@@ -6,7 +6,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from . import data, journal, paper
+from . import data, journal, paper, screen
 from .engine import Costs, Risk
 from .research import (SIGNIFICANCE, WalkForward, alpha_test, current_pick, detectable_sharpe,
                        summary, walk_forward)
@@ -79,8 +79,25 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("paper", help="sanal hesabı yeni barlarla güncelle")
     p.add_argument("csv", type=Path)
     p.add_argument("--state", type=Path, required=True)
+
+    p = sub.add_parser("screen", help="düşmüş ama sağlam ve büyüyen ABD şirketlerini tara")
+    p.add_argument("--year", type=int, required=True, help="son tam mali yıl, ör. 2025")
+    p.add_argument("--quarter", required=True, help="son açıklanan çeyrek, ör. 2026Q3")
+    p.add_argument("--out", type=Path, required=True)
+
+    p = sub.add_parser("watch", help="kaydedilmiş listeyi SPY ile karşılaştır")
+    p.add_argument("csv", type=Path)
     args = parser.parse_args(argv)
 
+    if args.cmd == "screen":
+        table = screen.run(args.year, args.quarter)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        table.to_csv(args.out)
+        print(screen.show(table), f"\n\n{len(table)} şirket -> {args.out}")
+        return 0
+    if args.cmd == "watch":
+        print(screen.watch(args.csv))
+        return 0
     if args.cmd == "fetch":
         out = args.out or Path("data") / f"{args.symbol.replace('/', '')}.csv"
         df = data.fetch(args.symbol, args.years)

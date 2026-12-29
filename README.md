@@ -39,6 +39,15 @@ trx paper-start data/SPY.csv --state state/spy.json --long-only
 trx fetch SPY && trx paper data/SPY.csv --state state/spy.json    # her gün
 ```
 
+Düşmüş ama sağlam ve büyüyen ABD şirketlerini taramak ve listeyi izlemek:
+
+```bash
+trx screen --year 2025 --quarter 2026Q3 --out research/watch/2026-12-28-tum.csv
+trx watch research/watch/2026-12-28-secilen.csv    # listenin SPY'a karşı durumu
+```
+
+Bu bir araştırma listesidir, al sinyali değildir. Borç bilgisi SEC'e farklı etiketle bildirildiyse eksik kalabilir; her şirketin son raporunu oku.
+
 Kendi verin de olur: `date,open,high,low,close` sütunlu CSV (günlük veya gün içi).
 
 ## İlk sonuçlar
@@ -63,6 +72,7 @@ Güncel veriyle (2026 sonuna kadar), kuralları önceden commit edilmiş deneyle
 | [1: 18 varlıkta trend takibi, long/short](research/001-tsmom.md) | nakit + %2,3 | 0,29 | KALDI |
 | [1: aynısı, sadece long](research/001-tsmom.md) | nakit + %1,4 | 0,22 | KALDI |
 | [2: geçmişin en iyi 5 hissesini seçmek](research/002-secim.md) | %1,5 (al-tut %13,9) | 0,38 | KALDI |
+| [3: düşük kalmış ama sağlam şirketler](research/003-ucuz-saglam.md) | nakit + %5,5 (piyasa nakit + %11,2) | 0,34 | KALDI |
 
 Yeni bir fikir denerken: önce `research/` altına kuralları yaz ve commit et, sonra çalıştır.
 

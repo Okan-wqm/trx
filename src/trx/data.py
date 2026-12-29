@@ -66,8 +66,8 @@ def parse_yahoo(payload: dict, now: pd.Timestamp | None = None) -> pd.DataFrame:
     return validate(df[~df.index.duplicated(keep="first")])
 
 
-def _download(url: str) -> bytes:
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+def _download(url: str, agent: str = "Mozilla/5.0") -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": agent})
     with urllib.request.urlopen(request, timeout=30) as response:
         return response.read()
 
@@ -75,7 +75,7 @@ def _download(url: str) -> bytes:
 def _yahoo(symbol: str, years: int) -> dict:
     return json.loads(_download(
         f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}"
-        f"?range={years}y&interval=1d"
+        f"?range={years}y&interval=1d&events=split"
     ))
 
 
