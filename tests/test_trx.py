@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trx import journal, paper
+from trx import french, journal, paper
 from trx.cli import main
 from trx.data import fetch_yahoo, parse_ecb, parse_yahoo, validate
 from trx.engine import Costs, Risk, run
@@ -248,3 +248,22 @@ def test_cli_end_to_end(tmp_path, capsys):
     assert main(["paper-start", str(csv), "--state", str(state)]) == 0
     assert main(["paper", str(csv), "--state", str(state)]) == 0
     assert "hedef pozisyon" in capsys.readouterr().out
+
+
+def test_french_parser_picks_the_right_table():
+    text = """Notes 202401, not data
+
+  Average Value Weighted Returns -- Monthly
+,LO,HI
+202311,  1.00, -2.00
+202312, -99.99,  4.00
+
+  Average Equal Weighted Returns -- Monthly
+,LO,HI
+202311,  9.00,  9.00
+"""
+    df = french.parse(text, "Average Value Weighted Returns -- Monthly")
+    assert df.shape == (2, 2) and np.isnan(df["LO"].iloc[1])
+    assert df["HI"].tolist() == pytest.approx([-0.02, 0.04])
+    assert df.index[1] == pd.Timestamp("2023-12-31")
+    assert french.parse(text, "Equal")["LO"].tolist() == pytest.approx([0.09])
