@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from trx import french, journal, paper, screen
+from trx import bist, french, journal, paper, screen
 from trx.cli import main
 from trx.data import fetch_yahoo, parse_ecb, parse_yahoo, validate
 from trx.engine import Costs, Risk, run
@@ -285,3 +285,25 @@ def test_screen_health_rules():
     assert screen.fscore(table).tolist() == [9, 5, 9, 9, 7]
     assert screen.healthy(table).index.tolist() == [0, 4]
     assert screen.healthy(table)["free_cash"].iloc[0] == pytest.approx(3e8)
+
+
+def test_bist_inflation_is_removed_once():
+    """BIM: last year is already restated by Yahoo, the year before is one step behind."""
+    statements = {
+        "annualOperatingRevenue": {"2023-12": 474.2, "2024-12": 680.073, "2025-12": 721.063},
+        "quarterlyOperatingRevenue": {"2025-09": 233.121, "2026-09": 245.736},
+        "trailingOperatingIncome": {"2026-09": 26.0}, "trailingOperatingRevenue": {"2026-09": 888.8},
+        "quarterlyOrdinarySharesNumber": {"2026-09": 118.3}, "annualOrdinarySharesNumber": {"2025-12": 1.186},
+        "quarterlyTotalDebt": {"2026-09": 0.0}, "quarterlyCashAndCashEquivalents": {"2026-09": 6.5},
+    }
+    m = bist.measure(statements, "TRY", 2025, "2026-09")
+    assert m["growth_2y"] == pytest.approx((721.063 / 474.2 / 1.3089) ** 0.5 - 1)
+    assert m["growth_q"] == pytest.approx(245.736 / 233.121 - 1)
+    assert m["shares"] == 1.186  # misplaced decimal point corrected
+    assert m["net_debt"] == -6.5
+    assert np.isnan(m["free_cash"])
+    # Books in dollars: a lira that halves turns doubled lira revenue into no growth.
+    days = pd.date_range("2023-01-01", "2026-12-31")
+    usd = pd.Series(np.where(days.year >= 2025, 40.0, 20.0), index=days)
+    statements["annualOperatingRevenue"] = {"2023-12": 10.0, "2025-12": 20.0}
+    assert bist.measure(statements, "TRY", 2025, "2026-09", usd)["growth_2y"] == pytest.approx(0)

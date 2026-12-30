@@ -6,7 +6,7 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from . import data, journal, paper, screen
+from . import bist, data, journal, paper, screen
 from .engine import Costs, Risk
 from .research import (SIGNIFICANCE, WalkForward, alpha_test, current_pick, detectable_sharpe,
                        summary, walk_forward)
@@ -85,7 +85,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--quarter", required=True, help="son açıklanan çeyrek, ör. 2026Q3")
     p.add_argument("--out", type=Path, required=True)
 
-    p = sub.add_parser("watch", help="kaydedilmiş listeyi SPY ile karşılaştır")
+    p = sub.add_parser("screen-bist", help="aynı taramayı Borsa İstanbul için yap")
+    p.add_argument("--year", type=int, required=True, help="son tam mali yıl, ör. 2025")
+    p.add_argument("--quarter", required=True, help="son açıklanan çeyreğin son ayı, ör. 2026-09")
+    p.add_argument("--out", type=Path, required=True)
+
+    p = sub.add_parser("watch", help="kaydedilmiş listeyi endeksle karşılaştır")
     p.add_argument("csv", type=Path)
     args = parser.parse_args(argv)
 
@@ -94,6 +99,12 @@ def main(argv: list[str] | None = None) -> int:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         table.to_csv(args.out)
         print(screen.show(table), f"\n\n{len(table)} şirket -> {args.out}")
+        return 0
+    if args.cmd == "screen-bist":
+        table = bist.run(args.year, args.quarter)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        table.to_csv(args.out)
+        print(bist.funnel(table) + "\n\n" + bist.show(table[table["passed"] >= len(bist.rules(table)) - 1]))
         return 0
     if args.cmd == "watch":
         print(screen.watch(args.csv))

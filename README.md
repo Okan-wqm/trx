@@ -39,11 +39,12 @@ trx paper-start data/SPY.csv --state state/spy.json --long-only
 trx fetch SPY && trx paper data/SPY.csv --state state/spy.json    # her gün
 ```
 
-Düşmüş ama sağlam ve büyüyen ABD şirketlerini taramak ve listeyi izlemek:
+Düşmüş ama sağlam ve büyüyen şirketleri (ABD ve [Borsa İstanbul](research/004-bist.md)) taramak ve listeyi izlemek:
 
 ```bash
 trx screen --year 2025 --quarter 2026Q3 --out research/watch/2026-12-28-tum.csv
-trx watch research/watch/2026-12-28-secilen.csv    # listenin SPY'a karşı durumu
+trx screen-bist --year 2025 --quarter 2026-09 --out research/watch/2026-12-28-bist-tum.csv
+trx watch research/watch/2026-12-28-secilen.csv    # listenin endekse karşı durumu
 ```
 
 Bu bir araştırma listesidir, al sinyali değildir. Borç bilgisi SEC'e farklı etiketle bildirildiyse eksik kalabilir; her şirketin son raporunu oku.

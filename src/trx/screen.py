@@ -160,7 +160,7 @@ def show(table: pd.DataFrame) -> str:
 
 
 def watch(path: Path) -> str:
-    """How a saved list has done since its date, against SPY."""
+    """How a saved list has done since its date, against its own market index."""
     table = pd.read_csv(path, index_col="ticker")
     start = pd.Timestamp(table["date"].iloc[0])
 
@@ -168,7 +168,8 @@ def watch(path: Path) -> str:
         close = data.fetch_yahoo(ticker, 5)["close"]
         return close.iloc[-1] / close[close.index <= start].iloc[-1] - 1
 
+    index = "XU100.IS" if table.index[0].endswith(".IS") else "SPY"
     moves = pd.Series({t: since(t) for t in table.index}).sort_values(ascending=False)
     rows = [f"{t:7}{m:>+8.1%}" for t, m in moves.items()]
     return "\n".join([f"{start.date()} tarihinden beri:", *rows,
-                      f"Liste ortalaması {moves.mean():+.1%} | SPY {since('SPY'):+.1%}"])
+                      f"Liste ortalaması {moves.mean():+.1%} | {index} {since(index):+.1%}"])
