@@ -164,12 +164,13 @@ def watch(path: Path) -> str:
     table = pd.read_csv(path, index_col="ticker")
     start = pd.Timestamp(table["date"].iloc[0])
 
-    def since(ticker: str) -> float:
-        close = data.fetch_yahoo(ticker, 5)["close"]
-        return close.iloc[-1] / close[close.index <= start].iloc[-1] - 1
-
     index = "XU100.IS" if table.index[0].endswith(".IS") else "SPY"
-    moves = pd.Series({t: since(t) for t in table.index}).sort_values(ascending=False)
+    closes = {t: data.fetch_yahoo(t, 5)["close"] for t in [*table.index, index]}
+    # Yahoo can publish the index a day before the shares; compare the same days.
+    end = min(c.index[-1] for c in closes.values())
+    moves = pd.Series({t: c[:end].iloc[-1] / c[:start].iloc[-1] - 1 for t, c in closes.items()})
+    benchmark = moves.pop(index)
+    moves = moves.sort_values(ascending=False)
     rows = [f"{t:7}{m:>+8.1%}" for t, m in moves.items()]
-    return "\n".join([f"{start.date()} tarihinden beri:", *rows,
-                      f"Liste ortalaması {moves.mean():+.1%} | {index} {since(index):+.1%}"])
+    return "\n".join([f"{start.date()} - {end.date()}:", *rows,
+                      f"Liste ortalaması {moves.mean():+.1%} | {index} {benchmark:+.1%}"])
